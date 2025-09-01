@@ -1,0 +1,466 @@
+-- Full GUI Script with All Features and Dragging
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui",10)
+if not playerGui then warn("PlayerGui not found") return end
+
+-- ScreenGui
+local gui = Instance.new("ScreenGui")
+gui.Name = "AjjanGUI"
+gui.ResetOnSpawn = false
+gui.Parent = playerGui
+
+-- Main Frame
+local mainFrame = Instance.new("Frame")
+mainFrame.Size = UDim2.new(0,300,0,400)
+mainFrame.Position = UDim2.new(0.5,-150,0.5,-200)
+mainFrame.BackgroundColor3 = Color3.fromRGB(30,30,30)
+mainFrame.Active = true
+mainFrame.Parent = gui
+Instance.new("UICorner",mainFrame).CornerRadius=UDim.new(0.05,0)
+
+-- Dragging
+local dragging = false
+local dragInput,mousePos,framePos
+local function update(input)
+    local delta = input.Position - mousePos
+    mainFrame.Position = UDim2.new(framePos.X.Scale, framePos.X.Offset+delta.X,
+                                   framePos.Y.Scale, framePos.Y.Offset+delta.Y)
+end
+mainFrame.InputBegan:Connect(function(input)
+    if input.UserInputType==Enum.UserInputType.MouseButton1 then
+        dragging=true
+        mousePos=input.Position
+        framePos=mainFrame.Position
+        input.Changed:Connect(function()
+            if input.UserInputState==Enum.UserInputState.End then dragging=false end
+        end)
+    end
+end)
+mainFrame.InputChanged:Connect(function(input)
+    if input.UserInputType==Enum.UserInputType.MouseMovement then
+        dragInput=input
+    end
+end)
+UserInputService.InputChanged:Connect(function(input)
+    if input==dragInput and dragging then update(input) end
+end)
+
+-- Title Bar
+local titleBar = Instance.new("Frame")
+titleBar.Size=UDim2.new(1,0,0,30)
+titleBar.Position=UDim2.new(0,0,0,0)
+titleBar.BackgroundColor3=Color3.fromRGB(50,50,50)
+titleBar.Parent = mainFrame
+
+local titleText = Instance.new("TextLabel")
+titleText.Text="Steal a Brainrot | Ajjan"
+titleText.Size=UDim2.new(1,0,1,0)
+titleText.BackgroundTransparency=1
+titleText.TextColor3=Color3.fromRGB(255,255,255)
+titleText.Font=Enum.Font.GothamBold
+titleText.TextSize=14
+titleText.Parent=titleBar
+
+local closeButton = Instance.new("TextButton")
+closeButton.Text="X"
+closeButton.Size=UDim2.new(0,30,0,30)
+closeButton.Position=UDim2.new(1,-30,0,0)
+closeButton.BackgroundColor3=Color3.fromRGB(200,50,50)
+closeButton.TextColor3=Color3.fromRGB(255,255,255)
+closeButton.Font=Enum.Font.GothamBold
+closeButton.TextSize=14
+closeButton.BorderSizePixel=0
+closeButton.Parent=titleBar
+Instance.new("UICorner",closeButton).CornerRadius=UDim.new(0.1,0)
+
+closeButton.MouseButton1Click:Connect(function()
+    mainFrame.Visible = false
+end)
+
+-- Tabs
+local tabButtons = Instance.new("Frame")
+tabButtons.Size = UDim2.new(1,0,0,40)
+tabButtons.Position = UDim2.new(0,0,0,30)
+tabButtons.BackgroundColor3 = Color3.fromRGB(40,40,40)
+tabButtons.Parent = mainFrame
+
+local tabsContainer = Instance.new("Frame")
+tabsContainer.Size=UDim2.new(1,-20,1,0)
+tabsContainer.Position=UDim2.new(0,10,0,0)
+tabsContainer.BackgroundTransparency=1
+tabsContainer.Parent = tabButtons
+
+local tabs = {"Main","Visual","Misc"}
+local tabFrames = {}
+for i,name in ipairs(tabs) do
+    local tabButton = Instance.new("TextButton")
+    tabButton.Text=name
+    tabButton.BackgroundColor3=(i==1) and Color3.fromRGB(70,70,70) or Color3.fromRGB(50,50,50)
+    tabButton.Size=UDim2.new(0.333,-5,1,-10)
+    tabButton.Position=UDim2.new((i-1)/#tabs,5,0,5)
+    tabButton.Font=Enum.Font.GothamBold
+    tabButton.TextSize=14
+    tabButton.TextColor3=Color3.fromRGB(200,200,200)
+    tabButton.Parent = tabsContainer
+    Instance.new("UICorner",tabButton).CornerRadius=UDim.new(0,8)
+
+    local frame = Instance.new("ScrollingFrame")
+    frame.Name = name.."Frame"
+    frame.Size=UDim2.new(1,-20,1,-80)
+    frame.Position=UDim2.new(0,10,0,80)
+    frame.CanvasSize=UDim2.new(0,0,0,0)
+    frame.ScrollBarThickness=5
+    frame.BackgroundTransparency=1
+    frame.Visible=(i==1)
+    frame.Parent = mainFrame
+    tabFrames[name]=frame
+
+    tabButton.MouseButton1Click:Connect(function()
+        for n,f in pairs(tabFrames) do f.Visible=(n==name) end
+        for _,btn in ipairs(tabsContainer:GetChildren()) do
+            if btn:IsA("TextButton") then
+                btn.BackgroundColor3=(btn==tabButton) and Color3.fromRGB(70,70,70) or Color3.fromRGB(50,50,50)
+            end
+        end
+    end)
+end
+
+-- Button Helper
+local function createButton(parent,text,posY,callback)
+    local btn = Instance.new("TextButton")
+    btn.Text=text
+    btn.TextColor3=Color3.new(1,1,1)
+    btn.TextSize=14
+    btn.Font=Enum.Font.GothamBold
+    btn.BackgroundColor3=Color3.fromRGB(60,60,60)
+    btn.BorderSizePixel=0
+    btn.Size=UDim2.new(1,-20,0,40)
+    btn.Position=UDim2.new(0,10,0,posY)
+    btn.Parent=parent
+    Instance.new("UICorner",btn).CornerRadius=UDim.new(0,8)
+    if callback then btn.MouseButton1Click:Connect(callback) end
+    local canvasHeight=posY+50
+    if parent.CanvasSize.Y.Offset<canvasHeight then parent.CanvasSize=UDim2.new(0,0,0,canvasHeight) end
+    return btn
+end
+
+-- Main Features
+-- Infinite Jump
+local infJump=false
+local infBtn=createButton(tabFrames.Main,"Infinite Jump",10,function()
+    infJump=not infJump
+    infBtn.BackgroundColor3=infJump and Color3.fromRGB(30,200,30) or Color3.fromRGB(60,60,60)
+end)
+UserInputService.JumpRequest:Connect(function()
+    if infJump and player.Character then
+        local hum=player.Character:FindFirstChildOfClass("Humanoid")
+        if hum then hum:ChangeState(Enum.HumanoidStateType.Jumping) end
+    end
+end)
+
+-- Noclip
+local noclip=false
+local noclipBtn=createButton(tabFrames.Main,"Noclip",60,function()
+    noclip=not noclip
+    noclipBtn.BackgroundColor3=noclip and Color3.fromRGB(30,200,30) or Color3.fromRGB(60,60,60)
+end)
+RunService.Stepped:Connect(function()
+    if noclip and player.Character then
+        for _,part in pairs(player.Character:GetDescendants()) do
+            if part:IsA("BasePart") then part.CanCollide=false end
+        end
+    end
+end)
+
+-- Godmode
+local godmode=false
+local godBtn=createButton(tabFrames.Main,"Godmode",110,function()
+    godmode=not godmode
+    godBtn.BackgroundColor3=godmode and Color3.fromRGB(30,200,30) or Color3.fromRGB(60,60,60)
+end)
+RunService.Heartbeat:Connect(function()
+    if godmode and player.Character then
+        local hum=player.Character:FindFirstChildOfClass("Humanoid")
+        if hum then
+            hum.Health=hum.MaxHealth
+            if not hum:FindFirstChild("NoDamage") then
+                local tag=Instance.new("BoolValue")
+                tag.Name="NoDamage"
+                tag.Parent=hum
+            end
+        end
+    end
+end)
+
+-- Speed
+local speedEnabled=false
+local speed=40
+local speedConnection=nil
+local function startSpeed()
+    local char=player.Character
+    if not char then return end
+    local hrp=char:FindFirstChild("HumanoidRootPart")
+    local hum=char:FindFirstChildOfClass("Humanoid")
+    if not (hrp and hum) then return end
+    for _,v in pairs(hrp:GetChildren()) do if v:IsA("BodyVelocity") and v.Name=="SpeedForce" then v:Destroy() end end
+    local bv=Instance.new("BodyVelocity")
+    bv.Name="SpeedForce"
+    bv.MaxForce=Vector3.new(1e9,0,1e9)
+    bv.Velocity=Vector3.zero
+    bv.Parent=hrp
+    speedConnection=RunService.RenderStepped:Connect(function()
+        if not (char and hrp and hum) then return end
+        bv.Velocity=hum.MoveDirection*speed
+    end)
+end
+local function stopSpeed()
+    if speedConnection then speedConnection:Disconnect() speedConnection=nil end
+    local hrp=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+    if hrp then
+        for _,v in pairs(hrp:GetChildren()) do if v:IsA("BodyVelocity") and v.Name=="SpeedForce" then v:Destroy() end end
+    end
+end
+local speedBtn=createButton(tabFrames.Main,"Speed",160,function()
+    speedEnabled=not speedEnabled
+    speedBtn.BackgroundColor3=speedEnabled and Color3.fromRGB(30,200,30) or Color3.fromRGB(60,60,60)
+    if speedEnabled then startSpeed() else stopSpeed() end
+end)
+player.CharacterAdded:Connect(function()
+    if speedEnabled then task.wait(1) startSpeed() end
+end)
+
+-- Anti Ragdoll
+createButton(tabFrames.Main,"Anti Ragdoll",210,function()
+    pcall(function()
+        loadstring(game:HttpGet("https://raw.githubusercontent.com/onliengamerop/Steal-gui/refs/heads/main/notficationantiragdoll.txt"))()
+    end)
+end)
+
+-- Lock Base ESP
+local activeLockTimeEsp=false
+local lteInstances={}
+local function updateLock()
+    if not activeLockTimeEsp then
+        for _,i in pairs(lteInstances) do if i then i:Destroy() end
+        lteInstances={} return end
+    end
+    for _,plot in pairs(workspace.Plots:GetChildren()) do
+        local timeLabel=plot:FindFirstChild("Purchases",true) and plot.Purchases:FindFirstChild("PlotBlock",true) and plot.Purchases.PlotBlock.Main:FindFirstChild("BillboardGui",true) and plot.Purchases.PlotBlock.Main.BillboardGui:FindFirstChild("RemainingTime",true)
+        if timeLabel and timeLabel:IsA("TextLabel") then
+            local espName="LockTimeESP_"..plot.Name
+            local existingBillboard=plot:FindFirstChild(espName)
+            local isUnlocked=timeLabel.Text=="0s"
+            local displayText=isUnlocked and "Unlocked" or ("Lock: "..timeLabel.Text)
+            local textColor=isUnlocked and Color3.fromRGB(220,20,60) or Color3.fromRGB(255,255,0)
+            if not existingBillboard then
+                local billboard=Instance.new("BillboardGui")
+                billboard.Name=espName
+                billboard.Size=UDim2.new(0,200,0,30)
+                billboard.StudsOffset=Vector3.new(0,5,0)
+                billboard.AlwaysOnTop=true
+                billboard.Adornee=plot.Purchases.PlotBlock.Main
+
+                local label=Instance.new("TextLabel")
+                label.Text=displayText
+                label.Size=UDim2.new(1,0,1,0)
+                label.BackgroundTransparency=1
+                label.TextScaled=true
+                label.TextColor3=textColor
+                label.TextStrokeColor3=Color3.new(0,0,0)
+                label.TextStrokeTransparency=0
+                label.Font=Enum.Font.SourceSansBold
+                label.Parent=billboard
+
+                billboard.Parent=plot
+                lteInstances[plot.Name]=billboard
+            else
+                local label=existingBillboard:FindFirstChildOfClass("TextLabel")
+                if label then
+                    label.Text=displayText
+                    label.TextColor3=textColor
+                end
+            end
+        end
+    end
+end
+
+RunService.Heartbeat:Connect(function()
+    if activeLockTimeEsp then
+        pcall(updateLock)
+    end
+end)
+
+createButton(tabFrames.Visual,"Lock Base ESP",10,function()
+    activeLockTimeEsp=not activeLockTimeEsp
+    tabFrames.Visual:FindFirstChild("Lock Base ESP").BackgroundColor3 = activeLockTimeEsp and Color3.fromRGB(30,200,30) or Color3.fromRGB(60,60,60)
+end)
+
+-- Auto Base Lock Placeholder
+createButton(tabFrames.Main,"Auto Base Lock (Soon)",310,function()
+    print("Auto Base Lock not implemented yet.")
+end)
+
+-- Player ESP
+local playerESPEnabled=false
+local playerESPConnections={}
+local function createESP(plr)
+    if plr==player then return end
+    local function tryCreateESP()
+        local char=plr.Character
+        if not char then return false end
+        local head=char:FindFirstChild("Head")
+        if not head then return false end
+        if head:FindFirstChild("ESP") then return false end
+
+        local tag=Instance.new("BillboardGui")
+        tag.Name="ESP"
+        tag.Size=UDim2.new(0,100,0,30)
+        tag.StudsOffset=Vector3.new(0,2,0)
+        tag.AlwaysOnTop=true
+        tag.Adornee=head
+
+        local label=Instance.new("TextLabel")
+        label.Size=UDim2.new(1,0,1,0)
+        label.BackgroundTransparency=1
+        label.Text=plr.Name
+        label.TextColor3=Color3.new(1,0,0)
+        label.TextStrokeTransparency=0.5
+        label.TextScaled=true
+        label.Font=Enum.Font.SourceSansBold
+        label.Parent=tag
+
+        tag.Parent=head
+        return true
+    end
+
+    if not tryCreateESP() then
+        local charConn
+        charConn=plr.CharacterAdded:Connect(function()
+            task.wait(0.5)
+            if playerESPEnabled and tryCreateESP() then charConn:Disconnect() end
+        end)
+        table.insert(playerESPConnections,charConn)
+    end
+end
+
+local function removeESP()
+    for _,plr in pairs(Players:GetPlayers()) do
+        if plr~=player and plr.Character then
+            local head=plr.Character:FindFirstChild("Head")
+            if head and head:FindFirstChild("ESP") then head.ESP:Destroy() end
+        end
+    end
+end
+
+local function cleanupESPConnections()
+    for _,conn in pairs(playerESPConnections) do
+        if conn then conn:Disconnect() end
+    end
+    playerESPConnections={}
+end
+
+createButton(tabFrames.Visual,"ESP",60,function()
+    playerESPEnabled=not playerESPEnabled
+    tabFrames.Visual:FindFirstChild("ESP").BackgroundColor3 = playerESPEnabled and Color3.fromRGB(30,200,30) or Color3.fromRGB(60,60,60)
+    if playerESPEnabled then
+        for _,plr in pairs(Players:GetPlayers()) do createESP(plr) end
+        local playerAddedConn=Players.PlayerAdded:Connect(function(plr) createESP(plr) end)
+        table.insert(playerESPConnections,playerAddedConn)
+    else
+        cleanupESPConnections()
+        removeESP()
+    end
+end)
+
+-- Brainrot ESP
+local brainrotESPEnabled=false
+local brainrotESPUnloader=nil
+createButton(tabFrames.Visual,"Brainrot ESP",110,function()
+    brainrotESPEnabled=not brainrotESPEnabled
+    tabFrames.Visual:FindFirstChild("Brainrot ESP").BackgroundColor3 = brainrotESPEnabled and Color3.fromRGB(30,200,30) or Color3.fromRGB(60,60,60)
+    if brainrotESPEnabled then
+        local success,result=pcall(function()
+            return loadstring(game:HttpGet("https://raw.githubusercontent.com/obama928292/Side-script/refs/heads/main/Protected_2105182217610060.lua.txt"))()
+        end)
+        if success and typeof(result)=="function" then
+            brainrotESPUnloader=result
+        else
+            brainrotESPEnabled=false
+            tabFrames.Visual:FindFirstChild("Brainrot ESP").BackgroundColor3=Color3.fromRGB(60,60,60)
+            for _,obj in pairs(workspace:GetDescendants()) do
+                if obj:IsA("BasePart") and obj.Name:lower():find("brainrot") then
+                    local billboard=Instance.new("BillboardGui")
+                    billboard.Name="BrainrotESP"
+                    billboard.Size=UDim2.new(0,100,0,30)
+                    billboard.StudsOffset=Vector3.new(0,2,0)
+                    billboard.AlwaysOnTop=true
+                    billboard.Adornee=obj
+
+                    local label=Instance.new("TextLabel")
+                    label.Size=UDim2.new(1,0,1,0)
+                    label.BackgroundTransparency=1
+                    label.Text="Brainrot"
+                    label.TextColor3=Color3.new(0,1,0)
+                    label.TextScaled=true
+                    label.Parent=billboard
+
+                    billboard.Parent=obj
+                end
+            end
+        end
+    else
+        if typeof(brainrotESPUnloader)=="function" then pcall(brainrotESPUnloader) brainrotESPUnloader=nil end
+        for _,obj in pairs(workspace:GetDescendants()) do
+            if obj:FindFirstChild("BrainrotESP") then obj.BrainrotESP:Destroy() end
+        end
+    end
+end)
+
+-- ServerHop
+createButton(tabFrames.Misc,"ServerHop",10,function()
+    pcall(function()
+        loadstring(game:HttpGet("https://raw.githubusercontent.com/Youifpg/Steal-a-Brianrot/refs/heads/main/Secrets%20finder.lua"))()
+    end)
+end)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
